@@ -4,7 +4,15 @@ title SCRAFT - FigCraft to Roblox Studio Launcher
 
 set "REPO_URL=https://github.com/sugengcihuy/Scraft-Plugin.git"
 set "ZIP_URL=https://github.com/sugengcihuy/Scraft-Plugin/archive/refs/heads/main.zip"
-set "PY_URL=https://www.python.org/ftp/python/3.12.8/python-3.12.8-amd64.exe"
+set "CPU_ARCH=%PROCESSOR_ARCHITECTURE%"
+if defined PROCESSOR_ARCHITEW6432 set "CPU_ARCH=%PROCESSOR_ARCHITEW6432%"
+if /i "%CPU_ARCH%"=="ARM64" (
+    set "PY_URL=https://www.python.org/ftp/python/3.12.8/python-3.12.8-arm64.exe"
+) else if /i "%CPU_ARCH%"=="x86" (
+    set "PY_URL=https://www.python.org/ftp/python/3.12.8/python-3.12.8.exe"
+) else (
+    set "PY_URL=https://www.python.org/ftp/python/3.12.8/python-3.12.8-amd64.exe"
+)
 set "PLUGINS_DIR=%LOCALAPPDATA%\Roblox\Plugins"
 
 REM Pakai folder ini jika SCRAFT.bat berada di dalam repo, atau %LOCALAPPDATA%\Scraft-Plugin jika dijalankan terpisah
@@ -146,8 +154,8 @@ if not defined PY_CMD (
         if not errorlevel 1 set "PY_INST_OK=1"
     )
     if "!PY_INST_OK!"=="0" (
-        echo       Mengunduh installer resmi Python 3.12.8 ^(27 MB^)...
-        set "PY_EXE=%TEMP%\python-3.12.8-amd64.exe"
+        echo       Mengunduh installer resmi Python 3.12.8 ^(%CPU_ARCH%^)...
+        set "PY_EXE=%TEMP%\python-3.12.8-setup.exe"
         if exist "!PY_EXE!" del /f /q "!PY_EXE!"
         powershell -NoProfile -ExecutionPolicy Bypass -Command ^
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " ^
