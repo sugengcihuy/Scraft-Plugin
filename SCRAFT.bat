@@ -46,11 +46,13 @@ if defined PY_CMD (
 )
 echo ============================================================
 echo.
-echo   [1] Install / Update dari GitHub & Pasang Plugin ke Studio
+echo   [1] Install / Update dari GitHub ^& Pasang Plugin ke Studio
 echo   [2] Jalankan Local Bridge ^(bridge.py - port 8765^)
 echo   [0] Keluar
 echo.
+set "CHOICE="
 set /p "CHOICE=Pilih menu (1 / 2 / 0): "
+if not defined CHOICE exit /b 0
 
 if "%CHOICE%"=="1" (
     set "RUN_AFTER_INSTALL=0"
@@ -129,7 +131,7 @@ if errorlevel 1 (
 )
 echo       Terpasang di: %PLUGINS_DIR%\ScraftPlugin.rbxmx
 
-echo [3/4] Mengecek Python & FigCraft CLI...
+echo [3/4] Mengecek Python ^& FigCraft CLI...
 if not defined PY_CMD (
     echo [PERINGATAN] Python 3 belum terdeteksi!
     echo              Download Python 3 dari https://www.python.org/downloads/
@@ -173,7 +175,8 @@ if not defined PY_CMD (
 
 if not exist "%INSTALL_DIR%\bridge.py" (
     echo [INFO] bridge.py belum terpasang di %INSTALL_DIR%.
-    set /p "AUTO_DL=Download & install dari GitHub sekarang? (Y/N): "
+    set "AUTO_DL=N"
+    set /p "AUTO_DL=Download ^& install dari GitHub sekarang? (Y/N): "
     if /i "!AUTO_DL!"=="Y" (
         set "RUN_AFTER_INSTALL=1"
         goto DO_INSTALL
