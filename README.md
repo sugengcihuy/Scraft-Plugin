@@ -8,9 +8,11 @@ Plugin floating `CoreGui` untuk **Roblox Studio** dengan auto-upload gambar para
 
 Siapa pun cukup download **`SCRAFT.bat`** lalu klik dua kali:
 
-1. **Pilih `[1]` — Install / Update dari GitHub & Pasang Plugin ke Studio**
+1. **Pilih `[1]` — Install Semua (Repo + Python + Plugin ke Studio)**
    - Mengunduh file terbaru dari repo GitHub ini ke `%LOCALAPPDATA%\Scraft-Plugin` (mendukung `git` maupun unduh ZIP otomatis via PowerShell jika tidak punya Git).
+   - Otomatis mengecek dan memasang **Python 3.12** per-user jika PC belum punya Python (tanpa perlu install manual).
    - Otomatis memasang `ScraftPlugin.rbxmx` ke `%LOCALAPPDATA%\Roblox\Plugins\ScraftPlugin.rbxmx`.
+   - Menawarkan langsung menyalakan Local Bridge setelah selesai agar tidak perlu 2x kerja.
 2. **Pilih `[2]` — Jalankan Local Bridge (`bridge.py`)**
    - Menyalakan server lokal `http://127.0.0.1:8765` untuk menghubungkan FigCraft (`127.0.0.1:9123`) dengan Roblox Studio.
 3. **Setup Pertama Kali di Roblox Studio**

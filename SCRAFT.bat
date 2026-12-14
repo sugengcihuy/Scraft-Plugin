@@ -4,6 +4,7 @@ title SCRAFT - FigCraft to Roblox Studio Launcher
 
 set "REPO_URL=https://github.com/sugengcihuy/Scraft-Plugin.git"
 set "ZIP_URL=https://github.com/sugengcihuy/Scraft-Plugin/archive/refs/heads/main.zip"
+set "PY_URL=https://www.python.org/ftp/python/3.12.8/python-3.12.8-amd64.exe"
 set "PLUGINS_DIR=%LOCALAPPDATA%\Roblox\Plugins"
 
 REM Pakai folder ini jika SCRAFT.bat berada di dalam repo, atau %LOCALAPPDATA%\Scraft-Plugin jika dijalankan terpisah
@@ -16,20 +17,7 @@ if exist "%SELF_DIR%\bridge.py" if exist "%SELF_DIR%\ScraftPlugin.rbxmx" (
     set "INSTALL_DIR=%LOCALAPPDATA%\Scraft-Plugin"
 )
 
-:FIND_PYTHON
-set "PY_CMD="
-where python >nul 2>&1
-if not errorlevel 1 (
-    python -c "import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)" >nul 2>&1
-    if not errorlevel 1 set "PY_CMD=python"
-)
-if not defined PY_CMD (
-    where py >nul 2>&1
-    if not errorlevel 1 (
-        py -3 -c "import sys; sys.exit(0)" >nul 2>&1
-        if not errorlevel 1 set "PY_CMD=py -3"
-    )
-)
+call :DETECT_PYTHON
 
 :MENU
 cls
@@ -42,11 +30,11 @@ echo  Plugins   : %PLUGINS_DIR%
 if defined PY_CMD (
     echo  Python    : Ready ^(%PY_CMD%^)
 ) else (
-    echo  Python    : BELUM TERPASANG ^(dibutuhkan untuk bridge.py^)
+    echo  Python    : Belum terpasang ^(otomatis dipasang saat [1]^)
 )
 echo ============================================================
 echo.
-echo   [1] Install / Update dari GitHub ^& Pasang Plugin ke Studio
+echo   [1] Install Semua ^(Repo + Python + Plugin ke Studio^)
 echo   [2] Jalankan Local Bridge ^(bridge.py - port 8765^)
 echo   [0] Keluar
 echo.
@@ -61,6 +49,32 @@ if "%CHOICE%"=="1" (
 if "%CHOICE%"=="2" goto DO_BRIDGE
 if "%CHOICE%"=="0" exit /b 0
 goto MENU
+
+:DETECT_PYTHON
+set "PY_CMD="
+where python >nul 2>&1
+if not errorlevel 1 (
+    python -c "import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)" >nul 2>&1
+    if not errorlevel 1 set "PY_CMD=python"
+)
+if not defined PY_CMD (
+    where py >nul 2>&1
+    if not errorlevel 1 (
+        py -3 -c "import sys; sys.exit(0)" >nul 2>&1
+        if not errorlevel 1 set "PY_CMD=py -3"
+    )
+)
+if not defined PY_CMD (
+    for /d %%P in ("%LOCALAPPDATA%\Programs\Python\Python3*") do (
+        if exist "%%~fP\python.exe" set "PY_CMD="%%~fP\python.exe""
+    )
+)
+if not defined PY_CMD (
+    for /d %%P in ("%ProgramFiles%\Python3*") do (
+        if exist "%%~fP\python.exe" set "PY_CMD="%%~fP\python.exe""
+    )
+)
+exit /b 0
 
 :DO_INSTALL
 echo.
@@ -102,7 +116,7 @@ if "%DL_OK%"=="0" (
         "Invoke-WebRequest -Uri '%ZIP_URL%' -OutFile '!TMP_ZIP!' -UseBasicParsing; " ^
         "Expand-Archive -Path '!TMP_ZIP!' -DestinationPath '!TMP_EXT!' -Force"
     if errorlevel 1 (
-        echo [ERROR] Gagal mengunduh dari GitHub. Cek koneksi internet atau pastikan repo sudah public.
+        echo [ERROR] Gagal mengunduh dari GitHub. Cek koneksi internet atau pastikan repo public.
         pause
         goto MENU
     )
@@ -121,7 +135,38 @@ if not exist "%INSTALL_DIR%\ScraftPlugin.rbxmx" (
     goto MENU
 )
 
-echo [2/4] Memasang ScraftPlugin.rbxmx ke Roblox Studio Plugins...
+echo [2/4] Memastikan Python 3 terpasang...
+call :DETECT_PYTHON
+if not defined PY_CMD (
+    echo       Python 3 belum ada - menginstall Python 3.12 otomatis...
+    set "PY_INST_OK=0"
+    where winget >nul 2>&1
+    if not errorlevel 1 (
+        winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements >nul 2>&1
+        if not errorlevel 1 set "PY_INST_OK=1"
+    )
+    if "!PY_INST_OK!"=="0" (
+        echo       Mengunduh installer resmi Python 3.12.8 ^(27 MB^)...
+        set "PY_EXE=%TEMP%\python-3.12.8-amd64.exe"
+        if exist "!PY_EXE!" del /f /q "!PY_EXE!"
+        powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " ^
+            "Invoke-WebRequest -Uri '%PY_URL%' -OutFile '!PY_EXE!' -UseBasicParsing"
+        if exist "!PY_EXE!" (
+            echo       Memasang Python ^(mode senyap per-user, tanpa perlu Admin^)...
+            start /wait "" "!PY_EXE!" /quiet InstallAllUsers=0 PrependPath=1 Include_test=0
+            del /f /q "!PY_EXE!" >nul 2>&1
+        )
+    )
+    call :DETECT_PYTHON
+)
+if defined PY_CMD (
+    echo       Python OK: %PY_CMD%
+) else (
+    echo [PERINGATAN] Gagal auto-install Python. Anda masih bisa install manual dari python.org.
+)
+
+echo [3/4] Memasang ScraftPlugin.rbxmx ^& mengecek FigCraft / Studio...
 if not exist "%PLUGINS_DIR%" mkdir "%PLUGINS_DIR%"
 copy /y "%INSTALL_DIR%\ScraftPlugin.rbxmx" "%PLUGINS_DIR%\ScraftPlugin.rbxmx" >nul
 if errorlevel 1 (
@@ -129,16 +174,7 @@ if errorlevel 1 (
     pause
     goto MENU
 )
-echo       Terpasang di: %PLUGINS_DIR%\ScraftPlugin.rbxmx
-
-echo [3/4] Mengecek Python ^& FigCraft CLI...
-if not defined PY_CMD (
-    echo [PERINGATAN] Python 3 belum terdeteksi!
-    echo              Download Python 3 dari https://www.python.org/downloads/
-    echo              ^(Centang "Add Python to PATH" saat install^).
-) else (
-    echo       Python OK: %PY_CMD%
-)
+echo       Plugin terpasang di: %PLUGINS_DIR%\ScraftPlugin.rbxmx
 
 set "FC_FOUND=0"
 where figcraft-cli >nul 2>&1 && set "FC_FOUND=1"
@@ -147,11 +183,11 @@ if exist "%LOCALAPPDATA%\ArtCraft\FigCraft\figcraft-cli.exe" set "FC_FOUND=1"
 if "%FC_FOUND%"=="1" (
     echo       FigCraft CLI terdeteksi.
 ) else (
-    echo [INFO] FigCraft CLI belum ditemukan di path standar.
-    echo        Pastikan aplikasi FigCraft terpasang jika ingin pakai fitur Sync FigCraft.
+    echo [INFO] FigCraft belum terdeteksi di path standar.
+    echo        Install aplikasi FigCraft jika ingin Sync UI dari FigCraft ke Studio.
 )
 
-echo [4/4] Selesai!
+echo [4/4] Install selesai!
 echo.
 echo  - Jika Roblox Studio sedang terbuka, klik Plugins ^> Reload Plugins
 echo    atau restart Studio agar SCRAFT muncul di toolbar Plugins.
@@ -159,25 +195,30 @@ if "%RUN_AFTER_INSTALL%"=="1" (
     set "RUN_AFTER_INSTALL=0"
     goto DO_BRIDGE
 )
-echo  - Gunakan menu [2] untuk menyalakan bridge sebelum Sync dari FigCraft.
-echo.
-pause
+set "START_NOW=Y"
+set /p "START_NOW=Langsung jalankan Local Bridge sekarang? (Y/N) [Y]: "
+if /i "%START_NOW%"=="Y" goto DO_BRIDGE
 goto MENU
 
 :DO_BRIDGE
 echo.
-if not defined PY_CMD (
-    echo [ERROR] Python 3 tidak ditemukan di PC ini!
-    echo         Silakan install Python 3 lalu jalankan ulang SCRAFT.bat.
-    pause
-    goto MENU
-)
-
+call :DETECT_PYTHON
 if not exist "%INSTALL_DIR%\bridge.py" (
-    echo [INFO] bridge.py belum terpasang di %INSTALL_DIR%.
-    set "AUTO_DL=N"
-    set /p "AUTO_DL=Download ^& install dari GitHub sekarang? (Y/N): "
+    echo [INFO] SCRAFT belum terinstall di PC ini.
+    set "AUTO_DL=Y"
+    set /p "AUTO_DL=Install semua ^(Repo + Python + Plugin^) otomatis sekarang? (Y/N) [Y]: "
     if /i "!AUTO_DL!"=="Y" (
+        set "RUN_AFTER_INSTALL=1"
+        goto DO_INSTALL
+    ) else (
+        goto MENU
+    )
+)
+if not defined PY_CMD (
+    echo [INFO] Python 3 belum terpasang.
+    set "AUTO_PY=Y"
+    set /p "AUTO_PY=Install Python 3 otomatis sekarang lewat menu [1]? (Y/N) [Y]: "
+    if /i "!AUTO_PY!"=="Y" (
         set "RUN_AFTER_INSTALL=1"
         goto DO_INSTALL
     ) else (
