@@ -1,0 +1,9 @@
+# Secrets & local user cache (NEVER commit Open Cloud API keys)
+cache/
+skin_cache/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.DS_Store
+Thumbs.db
